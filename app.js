@@ -270,7 +270,7 @@ document.addEventListener('click', async (e) => {
   const goEl = e.target.closest('[data-go]');
   if (goEl) { go(goEl.dataset.go); return; }
   const el = e.target.closest('[data-act]');
-  if (!el) return;
+  if (!el || el.tagName === 'SELECT') return;
   const act = el.dataset.act;
   const id = el.dataset.id;
   if (act === 'room-new') roomForm();
@@ -281,6 +281,12 @@ document.addEventListener('click', async (e) => {
 });
 
 const ACTIONS = {};
+
+// القوائم المنسدلة بتشتغل بـ change مش click
+document.addEventListener('change', (e) => {
+  const el = e.target.closest('select[data-act]');
+  if (el && ACTIONS[el.dataset.act]) ACTIONS[el.dataset.act](el);
+});
 
 /* ---------- نموذج القاعة ---------- */
 function roomForm(r) {

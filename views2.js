@@ -148,16 +148,17 @@ ACTIONS['exam-distribute'] = async (el) => {
     if (del.error) return toast(del.error.message, true);
   }
 
-  // توزيع الطلاب على القاعات حسب السعة
-  let i = 0;
+  // توزيع الطلاب: أصغر قاعة تكفي العدد كله، ولو مفيش، نكمّل في أكبر قاعة
+  const roomsAsc = state.rooms.filter((r) => r.active !== false).slice().sort((a, b) => a.capacity - b.capacity);
+  const biggest = roomsAsc[roomsAsc.length - 1];
+  let remaining = studentIds.slice();
   const plan = [];
-  for (const r of rooms) {
-    if (i >= studentIds.length) break;
-    const take = studentIds.slice(i, i + r.capacity);
-    i += take.length;
-    plan.push({ room: r, students: take });
+  while (remaining.length && roomsAsc.length) {
+    const fit = roomsAsc.find((r) => r.capacity >= remaining.length);
+    if (fit) { plan.push({ room: fit, students: remaining }); remaining = []; }
+    else { plan.push({ room: biggest, students: remaining.slice(0, biggest.capacity) }); remaining = remaining.slice(biggest.capacity); }
   }
-  const left = studentIds.slice(i);
+  const left = remaining;
 
   const teachers = state.teachers.slice();
   const used = new Set();
