@@ -81,11 +81,19 @@ async function boot() {
   const prof = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
   if (!prof.data) { document.getElementById('view').innerHTML = `<div class="card panel"><p>الحساب ده مش مربوط بأي سنتر. كلّم صاحب السنتر يضيفك.</p></div>`; return; }
   state.me = prof.data;
+  state.readonly = prof.data.role === 'viewer';
+  if (state.readonly) {
+    document.body.classList.add('readonly');
+    const bar = document.createElement('div');
+    bar.className = 'ro-banner no-print';
+    bar.textContent = 'عرض فقط — مش هتقدر تعدّل';
+    document.querySelector('header.topbar').after(bar);
+  }
   const c = await sb.from('centres').select('*').eq('id', prof.data.centre_id).maybeSingle();
   state.centre = c.data || { name: 'السنتر' };
   $('#centre-name').textContent = state.centre.name || 'السنتر';
   $('#centre-sub').textContent = 'إدارة القاعات والأعداد والمراقبة';
-  $('#user-chip').textContent = (state.me.full_name || '') + ' · ' + ({ owner: 'صاحب السنتر', secretary: 'سكرتارية', teacher: 'مدرس' }[state.me.role] || '');
+  $('#user-chip').textContent = (state.me.full_name || '') + ' · ' + ({ owner: 'صاحب السنتر', secretary: 'سكرتارية', teacher: 'مدرس', viewer: 'عرض فقط' }[state.me.role] || '');
   const ok = await loadAll();
   if (!ok) return;
   renderTabs();
@@ -272,6 +280,7 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || el.tagName === 'SELECT') return;
   const act = el.dataset.act;
+  if (state.readonly && WRITE_ACTS.has(act)) { toast('عرض فقط — مش هتقدر تعدّل', true); return; }
   const id = el.dataset.id;
   if (act === 'room-new') roomForm();
   else if (act === 'room-edit') roomForm(roomById(id));
@@ -285,8 +294,29 @@ const ACTIONS = {};
 // القوائم المنسدلة بتشتغل بـ change مش click
 document.addEventListener('change', (e) => {
   const el = e.target.closest('select[data-act]');
-  if (el && ACTIONS[el.dataset.act]) ACTIONS[el.dataset.act](el);
+  if (!el) return;
+  if (state.readonly) { toast('عرض فقط — مش هتقدر تعدّل', true); el.blur(); return; }
+  if (ACTIONS[el.dataset.act]) ACTIONS[el.dataset.act](el);
 });
+
+/* ---------- وضع العرض فقط ---------- */
+const WRITE_ACTS = new Set(['room-new', 'room-edit', 'room-del', 'group-new', 'group-edit', 'group-del',
+  'group-add', 'group-remove', 'student-new', 'student-edit', 'student-del', 'teacher-new', 'teacher-edit',
+  'teacher-del', 'exam-new', 'exam-distribute', 'exam-del', 'att-save', 'att-all', 'att-mark', 'chief', 'wipe']);
+
+function applyReadonly() {
+  if (!state.readonly) return;
+  document.querySelectorAll('#view [data-act], #modal-card [data-act]').forEach((el) => {
+    if (WRITE_ACTS.has(el.dataset.act)) {
+      if (el.tagName === 'SELECT') { el.disabled = true; }
+      else { el.style.display = 'none'; }
+    }
+  });
+  document.querySelectorAll('#view input, #view select, #view textarea, #modal-card input, #modal-card select, #modal-card textarea').forEach((el) => { el.disabled = true; });
+  document.querySelectorAll('#view form button[type="submit"], #modal-card form button[type="submit"]').forEach((el) => { el.style.display = 'none'; });
+}
+
+new MutationObserver(() => applyReadonly()).observe(document.body, { childList: true, subtree: true });
 
 /* ---------- نموذج القاعة ---------- */
 function roomForm(r) {

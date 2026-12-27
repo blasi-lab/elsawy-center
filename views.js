@@ -306,12 +306,16 @@ async function attendanceFor(groupId, dateStr) {
       <button class="btn btn-ghost btn-sm" data-act="att-all" data-s="غائب">الكل غايب</button>
       <span class="muted" style="align-self:center;margin-inline-start:auto" id="att-count"></span>
     </div>
-    <div class="list" id="att-list">${students.map((s) => `
+    <div class="list" id="att-list">${students.map((s) => state.readonly ? `
+      <div class="att-row" data-sid="${s.id}">
+        <span class="nm">${esc(s.name)}</span>
+        <span class="pill ${marks[s.id] === 'غائب' ? 'danger' : marks[s.id] === 'متأخر' ? 'warn' : 'ok'}">${esc(marks[s.id] || '—')}</span>
+      </div>` : `
       <div class="att-row" data-sid="${s.id}">
         <span class="nm">${esc(s.name)}</span>
         <span class="att-btns">${['حاضر', 'غائب', 'متأخر', 'بعذر'].map((st) => `<button class="att-b ${marks[s.id] === st ? 'on' : ''}" data-s="${st}" data-act="att-mark" data-sid="${s.id}">${st}</button>`).join('')}</span>
       </div>`).join('') || '<div class="empty">مفيش طلاب مسجلين في المجموعة.</div>'}</div>
-    <div class="modal-actions"><button class="btn btn-full" data-act="att-save" data-session="${sessionId}" data-group="${g.id}">حفظ التحضير</button></div>
+    ${state.readonly ? '' : `<div class="modal-actions"><button class="btn btn-full" data-act="att-save" data-session="${sessionId}" data-group="${g.id}">حفظ التحضير</button></div>`}
   </div>`;
 
   state.attSession = { sessionId, groupId, date, marks, students };

@@ -29,7 +29,20 @@
       <p class="muted" id="login-msg" style="min-height:16px"></p>
     </form>
 
-    <p class="auth-foot">البيانات محفوظة على Supabase، وكل سنتر معزول عن التاني.<br>لو نسيت كلمة المرور، صاحب السنتر هو اللي بيظبطها.</p>
+    <button class="btn btn-lime btn-full" type="button" id="view-btn" style="margin-top:6px">عرض فقط</button>
+    <p class="muted" id="view-note" style="text-align:center;margin-top:6px">تشوف النظام بالبيانات التجريبية من غير أي تعديل.</p>
+
+    <p class="auth-foot">
+      <a href="#" id="forgot-link" style="font-weight:800;color:#33501F">نسيت كلمة المرور؟</a>
+    </p>
+
+    <form id="forgot-form" class="form-grid" hidden style="margin-top:10px">
+      <label class="field">إيميلك
+        <input name="email" type="email" required placeholder="name@example.com">
+      </label>
+      <button class="btn btn-ghost btn-full" type="submit">ابعتلي لينك تعيين كلمة المرور</button>
+      <p class="muted" id="forgot-msg" style="min-height:16px"></p>
+    </form>
   </main>
 </div>
 <div class="toast" id="toast"></div>
@@ -42,12 +55,12 @@
   var btn = document.getElementById('login-btn');
   var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  function show(t, err){ msg.textContent = t; msg.style.color = err ? '#B4402F' : '#33501F'; }
+  function show(el, t, err){ el.textContent = t; el.style.color = err ? '#B4402F' : '#33501F'; }
 
   async function go(email, password){
-    btn.disabled = true; show('بندخل…');
+    btn.disabled = true; show(msg, 'بندخل…');
     var r = await client.auth.signInWithPassword({ email: email, password: password });
-    if (r.error) { btn.disabled = false; show('مش دخل: ' + (r.error.message === 'Invalid login credentials' ? 'الإيميل أو كلمة المرور غلط' : r.error.message), true); return; }
+    if (r.error) { btn.disabled = false; show(msg, 'مش دخل: ' + (r.error.message === 'Invalid login credentials' ? 'الإيميل أو كلمة المرور غلط' : r.error.message), true); return; }
     location.replace('app.html');
   }
 
@@ -57,7 +70,28 @@
     go(String(f.get('email')).trim(), String(f.get('password')));
   });
 
-  // لو داخل بالفعل
+  // عرض فقط: حساب قراءة على سنتر البيانات التجريبية
+  document.getElementById('view-btn').addEventListener('click', function(){
+    go('viewer@elsawy.center', 'Viewer-2027');
+  });
+
+  // نسيت كلمة المرور
+  var forgotForm = document.getElementById('forgot-form');
+  document.getElementById('forgot-link').addEventListener('click', function(e){
+    e.preventDefault();
+    forgotForm.hidden = !forgotForm.hidden;
+    if (!forgotForm.hidden) forgotForm.email.focus();
+  });
+  forgotForm.addEventListener('submit', async function(e){
+    e.preventDefault();
+    var email = String(forgotForm.email.value).trim();
+    var m = document.getElementById('forgot-msg');
+    show(m, 'بنبعت…');
+    var r = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname.replace('index.html', '') + 'reset.html' });
+    if (r.error) return show(m, 'مش اتبعت: ' + r.error.message, true);
+    show(m, 'شوف إيميلك — فيه لينك تعيين كلمة المرور.');
+  });
+
   client.auth.getSession().then(function(r){ if (r.data && r.data.session) location.replace('app.html'); });
 })();
 </script>

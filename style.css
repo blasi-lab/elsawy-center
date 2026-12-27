@@ -49,6 +49,14 @@ p{margin:0}
 .topbar-actions{margin-inline-start:auto;display:flex;align-items:center;gap:6px}
 .user-chip{font-size:11px;color:var(--muted);font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* ---------- شريط العرض فقط ---------- */
+.ro-banner{
+  position:sticky;top:62px;z-index:29;display:flex;align-items:center;justify-content:center;gap:6px;
+  height:30px;background:#33501F;color:#E7EDB6;font-size:11px;font-weight:800;letter-spacing:.2px;
+}
+.ro-banner::before{content:"";width:7px;height:7px;border-radius:50%;background:#C6D122}
+body.readonly .tabs{top:92px}
+
 /* ---------- الشل ---------- */
 .shell{width:min(1120px,100%);margin:0 auto;padding:14px 14px 90px}
 .tabs{
