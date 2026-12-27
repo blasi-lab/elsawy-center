@@ -115,7 +115,7 @@ group_grade = {g[0]: g[2] for g in groups}
 grade_need = {}
 for gname, want in targets.items():
     gr = group_grade[gname]
-    grade_need[gr] = max(grade_need.get(gr, 0), want + 3)
+    grade_need[gr] = grade_need.get(gr, 0) + want + 2
 
 students = []
 by_grade = {}
@@ -134,10 +134,14 @@ for idx, (sid, nm, gr, st) in enumerate(students, 1):
 
 # كل طالب في 2-3 مجموعات من صفه
 load = {}
+subj_of = {g[0]: g[3] for g in groups}
+seen = set()   # (student, subject) — الطالب ميتسجلش مرتين في نفس المادة
 for gname, want in targets.items():
     gr = group_grade[gname]
+    subj = subj_of[gname]
     pool = sorted(by_grade[gr], key=lambda sid: (load.get(sid, 0), sid))
-    picked = [sid for sid in pool if load.get(sid, 0) < 3][:want]
+    picked = [sid for sid in pool if load.get(sid, 0) < 3 and (sid, subj) not in seen][:want]
+    for sid in picked: seen.add((sid, subj))
     for sid in picked:
         load[sid] = load.get(sid, 0) + 1
         out.append(f"insert into center.enrollments(centre_id,student_id,group_id,status) values ('{cid}','{sid}','{gid[gname]}','مسجل') on conflict do nothing;")
@@ -186,15 +190,19 @@ def committees(eid, gnames, room_names):
     # collect student ids per group, deterministic
     return arr
 
-# simple: assign students of group1 to room1, group2 to room2
-pairs = [("أولى ثانوي — أحياء (أ)", "قاعة ١"), ("أولى ثانوي — أحياء (ب)", "قاعة ٢")]
+# توزيع طلاب الامتحان على قاعتين بحسب السعة (30 + 28)
 tlist = [tid[t[0]] for t in teachers]
-for idx, (gname, rname) in enumerate(pairs):
-    coid = str(uuid.uuid4())
+co_ids = []
+for idx, (rname, cap, off) in enumerate([("قاعة ١", 30, 0), ("قاعة ٢", 30, 30)]):
+    coid = str(uuid.uuid4()); co_ids.append(coid)
     out.append(f"""insert into center.committees(id,centre_id,exam_id,room_id,name,capacity,chief_teacher_id)
-values ('{coid}','{cid}','{e1}','{rid[rname]}',{esc(rname)},{[r[1] for r in rooms if r[0]==rname][0]},'{tlist[idx]}');""")
+values ('{coid}','{cid}','{e1}','{rid[rname]}',{esc(rname)},{cap},'{tlist[idx]}');""")
     out.append(f"""insert into center.committee_students(centre_id,committee_id,student_id)
-select '{cid}','{coid}',en.student_id from center.enrollments en where en.group_id='{gid[gname]}' and en.status='مسجل';""")
+select '{cid}','{coid}',s.sid from (
+  select distinct en.student_id as sid from center.enrollments en
+  where en.group_id in ('{gid["أولى ثانوي — أحياء (أ)"]}','{gid["أولى ثانوي — أحياء (ب)"]}') and en.status='مسجل'
+  order by en.student_id
+) s order by s.sid offset {off} limit 30;""")
     out.append(f"""insert into center.invigilators(centre_id,committee_id,teacher_id,role)
 values ('{cid}','{coid}','{tlist[idx]}','رئيس لجنة'),('{cid}','{coid}','{tlist[idx+2]}','مراقب');""")
 
