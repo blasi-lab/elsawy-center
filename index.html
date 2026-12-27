@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>دخول | نظام إدارة السنتر</title>
+<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#466732">
+</head>
+<body>
+<div class="auth-wrap">
+  <main class="auth-card card">
+    <div class="brand" style="margin-bottom:16px">
+      <span class="brand-mark">س</span>
+      <span class="brand-text"><b>نظام إدارة السنتر</b><small>قاعات · أعداد · مراقبة</small></span>
+    </div>
+    <h1>سجّل دخولك</h1>
+    <p class="lead">إدارة القاعات والمجموعات والأعداد والمراقبة من مكان واحد.</p>
+
+    <form id="login-form" class="form-grid">
+      <label class="field">البريد الإلكتروني
+        <input name="email" type="email" autocomplete="username" required placeholder="name@example.com">
+      </label>
+      <label class="field">كلمة المرور
+        <input name="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+      </label>
+      <button class="btn btn-full" type="submit" id="login-btn">دخول</button>
+      <p class="muted" id="login-msg" style="min-height:16px"></p>
+    </form>
+
+    <div class="demo-box">
+      <b>حساب تجريبي</b><br>
+      <code>demo@elsawy.center</code> · <code>Demo-2027</code>
+      <button class="btn btn-lime btn-sm btn-full" type="button" id="demo-btn" style="margin-top:8px">دخول بالحساب التجريبي</button>
+    </div>
+
+    <p class="auth-foot">البيانات محفوظة على Supabase، وكل سنتر معزول عن التاني.<br>لو نسيت كلمة المرور، صاحب السنتر هو اللي بيظبطها.</p>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  var form = document.getElementById('login-form');
+  var msg = document.getElementById('login-msg');
+  var btn = document.getElementById('login-btn');
+  var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  function show(t, err){ msg.textContent = t; msg.style.color = err ? '#B4402F' : '#33501F'; }
+
+  async function go(email, password){
+    btn.disabled = true; show('بندخل…');
+    var r = await client.auth.signInWithPassword({ email: email, password: password });
+    if (r.error) { btn.disabled = false; show('مش دخل: ' + (r.error.message === 'Invalid login credentials' ? 'الإيميل أو كلمة المرور غلط' : r.error.message), true); return; }
+    location.replace('app.html');
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var f = new FormData(form);
+    go(String(f.get('email')).trim(), String(f.get('password')));
+  });
+
+  document.getElementById('demo-btn').addEventListener('click', function(){
+    form.email.value = 'demo@elsawy.center';
+    form.password.value = 'Demo-2027';
+    go('demo@elsawy.center', 'Demo-2027');
+  });
+
+  // لو داخل بالفعل
+  client.auth.getSession().then(function(r){ if (r.data && r.data.session) location.replace('app.html'); });
+})();
+</script>
+</body>
+</html>
