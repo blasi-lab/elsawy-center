@@ -7,3 +7,5 @@ final.mjs
 test2.mjs
 package.json
 package-lock.json
+lock_test.mjs
+lockdown.py

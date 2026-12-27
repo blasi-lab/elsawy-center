@@ -29,12 +29,6 @@
       <p class="muted" id="login-msg" style="min-height:16px"></p>
     </form>
 
-    <div class="demo-box">
-      <b>حساب تجريبي</b><br>
-      <span dir="ltr" style="unicode-bidi:isolate"><code>demo@elsawy.center</code> · <code>Demo-2027</code></span>
-      <button class="btn btn-lime btn-sm btn-full" type="button" id="demo-btn" style="margin-top:8px">دخول بالحساب التجريبي</button>
-    </div>
-
     <p class="auth-foot">البيانات محفوظة على Supabase، وكل سنتر معزول عن التاني.<br>لو نسيت كلمة المرور، صاحب السنتر هو اللي بيظبطها.</p>
   </main>
 </div>
@@ -61,12 +55,6 @@
     e.preventDefault();
     var f = new FormData(form);
     go(String(f.get('email')).trim(), String(f.get('password')));
-  });
-
-  document.getElementById('demo-btn').addEventListener('click', function(){
-    form.email.value = 'demo@elsawy.center';
-    form.password.value = 'Demo-2027';
-    go('demo@elsawy.center', 'Demo-2027');
   });
 
   // لو داخل بالفعل
