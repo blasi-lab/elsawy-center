@@ -3,3 +3,7 @@ test.mjs
 debug*.mjs
 seed.py
 rpc_test.py
+final.mjs
+test2.mjs
+package.json
+package-lock.json
