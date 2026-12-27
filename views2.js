@@ -194,8 +194,9 @@ ACTIONS['chief'] = async (el) => {
   const cur = state.inv.filter((i) => i.committee_id === cid && i.role === 'رئيس لجنة');
   for (const c of cur) { const d = await sb.from('invigilators').delete().eq('id', c.id); if (d.error) return toast(d.error.message, true); }
   if (tid) {
-    const { error } = await sb.from('invigilators').insert({ committee_id: cid, teacher_id: tid, role: 'رئيس لجنة' });
-    if (error) return toast(error.message, true);
+    // لو المدرس ده مراقب في نفس اللجنة، بنرقّيه بدل ما نضيفه تاني
+    const up = await sb.from('invigilators').upsert({ committee_id: cid, teacher_id: tid, role: 'رئيس لجنة' }, { onConflict: 'committee_id,teacher_id' });
+    if (up.error) return toast(up.error.message, true);
   }
   const u = await sb.from('committees').update({ chief_teacher_id: tid }).eq('id', cid);
   if (u.error) return toast(u.error.message, true);
