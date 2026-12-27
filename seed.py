@@ -108,30 +108,43 @@ first = ["محمد","أحمد","مصطفى","يوسف","كريم","عمر","عل
 last = ["عبد الرحمن","السيد","فؤاد","شعبان","الغزالي","منصور","حسنين","عبد الله","الشريف","رمضان","سالم","فهمي",
         "الطحاوي","بدوي","الحلواني","النجار","سليمان","عرفة","الجندي","الشامي"]
 random.seed(7)
+targets = {"أولى ثانوي — أحياء (أ)": 31, "أولى ثانوي — أحياء (ب)": 27, "تانية ثانوي — أحياء": 45,
+           "تالتة ثانوي — أحياء": 38, "أولى ثانوي — كيمياء": 40, "تانية ثانوي — فيزياء": 33,
+           "تالتة إعدادي — رياضيات": 22, "تانية إعدادي — علوم": 18, "تالتة ثانوي — لغة عربية": 26}
+group_grade = {g[0]: g[2] for g in groups}
+grade_need = {}
+for gname, want in targets.items():
+    gr = group_grade[gname]
+    grade_need[gr] = max(grade_need.get(gr, 0), want + 3)
+
 students = []
-for n in range(46):
-    nm = random.choice(first) + " " + random.choice(last)
-    grade = random.choice(["أولى ثانوي", "تانية ثانوي", "تالتة ثانوي", "تالتة إعدادي", "تانية إعدادي"])
-    stage = "إعدادي" if "إعدادي" in grade else "ثانوي"
-    students.append((str(uuid.uuid4()), nm, grade, stage))
+by_grade = {}
+random.seed(11)
+for gr, need in grade_need.items():
+    stage = "إعدادي" if "إعدادي" in gr else "ثانوي"
+    for _ in range(need):
+        nm = random.choice(first) + " " + random.choice(last)
+        sid = str(uuid.uuid4())
+        students.append((sid, nm, gr, stage))
+        by_grade.setdefault(gr, []).append(sid)
 
 for idx, (sid, nm, gr, st) in enumerate(students, 1):
     out.append(f"""insert into center.students(id,centre_id,name,phone,parent_phone,stage,grade,code) values
 ('{sid}','{cid}',{esc(nm)},'010{random.randint(10000000,99999999)}','011{random.randint(10000000,99999999)}',{esc(st)},{esc(gr)},'S-{idx:04d}');""")
 
-# enrol: fill each group to a chosen level (group 1 over capacity, one waitlist in group 3)
-targets = {"أولى ثانوي — أحياء (أ)": 31, "أولى ثانوي — أحياء (ب)": 27, "تانية ثانوي — أحياء": 45,
-           "تالتة ثانوي — أحياء": 38, "أولى ثانوي — كيمياء": 40, "تانية ثانوي — فيزياء": 33,
-           "تالتة إعدادي — رياضيات": 22, "تانية إعدادي — علوم": 18, "تالتة ثانوي — لغة عربية": 26}
-pool = [s[0] for s in students]
-k = 0
+# كل طالب في 2-3 مجموعات من صفه
+load = {}
 for gname, want in targets.items():
-    for _ in range(want):
-        sid = pool[k % len(pool)]; k += 1
+    gr = group_grade[gname]
+    pool = sorted(by_grade[gr], key=lambda sid: (load.get(sid, 0), sid))
+    picked = [sid for sid in pool if load.get(sid, 0) < 3][:want]
+    for sid in picked:
+        load[sid] = load.get(sid, 0) + 1
         out.append(f"insert into center.enrollments(centre_id,student_id,group_id,status) values ('{cid}','{sid}','{gid[gname]}','مسجل') on conflict do nothing;")
-# waitlist
-for sid in pool[0:2]:
-    out.append(f"insert into center.enrollments(centre_id,student_id,group_id,status) values ('{cid}','{sid}','{gid['تانية ثانوي — أحياء']}','انتظار') on conflict do nothing;")
+    # قايمة انتظار: طلاب من نفس الصف مش في المجموعة
+    if gname == "تانية ثانوي — أحياء":
+        for sid in [x for x in by_grade[gr] if x not in picked][:2]:
+            out.append(f"insert into center.enrollments(centre_id,student_id,group_id,status) values ('{cid}','{sid}','{gid[gname]}','انتظار') on conflict do nothing;")
 
 # today's sessions + attendance (today = Sunday 2026-12-27)
 today = date(2026, 12, 27)

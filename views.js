@@ -190,7 +190,6 @@ ACTIONS['group-remove'] = async (el) => {
   const { error } = await sb.from('enrollments').delete().eq('id', el.dataset.id);
   if (error) return toast(error.message, true);
   await loadAll();
-  const openId = $('.modal-card h2') ? state.enrollments.find((e) => e.id === el.dataset.id) : null;
   closeModal(); renderGroups(); toast('اتشال من المجموعة');
 };
 

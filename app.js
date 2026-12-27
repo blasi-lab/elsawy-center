@@ -59,7 +59,8 @@ async function loadAll() {
   if (err) { toast('مشكلة في تحميل البيانات: ' + err.error.message, true); return false; }
   state.rooms = rooms.data || [];
   state.teachers = teachers.data || [];
-  state.groups = groups.data || [];
+  // group_stats بيرجّع group_id — نطبّعه على id عشان باقي الكود يستخدمه
+  state.groups = (groups.data || []).map((g) => ({ ...g, id: g.group_id }));
   state.students = students.data || [];
   state.enrollments = enr.data || [];
   state.exams = exams.data || [];
