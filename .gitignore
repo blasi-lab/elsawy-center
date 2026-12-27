@@ -9,3 +9,6 @@ package.json
 package-lock.json
 lock_test.mjs
 lockdown.py
+brand_test.mjs
+switch_test.mjs
+*.py

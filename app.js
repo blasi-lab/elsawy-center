@@ -81,7 +81,15 @@ async function boot() {
   const prof = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
   if (!prof.data) { document.getElementById('view').innerHTML = `<div class="card panel"><p>الحساب ده مش مربوط بأي سنتر. كلّم صاحب السنتر يضيفك.</p></div>`; return; }
   state.me = prof.data;
-  state.readonly = prof.data.role === 'viewer';
+
+  // السناتر اللي الحساب عضو فيها
+  const mine = await sb.rpc('my_centres');
+  if (mine.error) { toast('مشكلة في تحميل السناتر: ' + mine.error.message, true); return; }
+  state.centres = mine.data || [];
+  const active = state.centres.find((c) => c.centre_id === prof.data.active_centre_id) || state.centres[0];
+  if (!active) { document.getElementById('view').innerHTML = `<div class="card panel"><p>الحساب ده مش عضو في أي سنتر.</p></div>`; return; }
+  state.role = active.role;
+  state.readonly = active.role === 'viewer';
   if (state.readonly) {
     document.body.classList.add('readonly');
     const bar = document.createElement('div');
@@ -89,11 +97,32 @@ async function boot() {
     bar.textContent = 'عرض فقط — مش هتقدر تعدّل';
     document.querySelector('header.topbar').after(bar);
   }
-  const c = await sb.from('centres').select('*').eq('id', prof.data.centre_id).maybeSingle();
-  state.centre = c.data || { name: 'السنتر' };
+  const c = await sb.from('centres').select('*').eq('id', active.centre_id).maybeSingle();
+  state.centre = c.data || { id: active.centre_id, name: active.name };
   $('#centre-name').textContent = state.centre.name || 'السنتر';
   $('#centre-sub').textContent = 'إدارة القاعات والأعداد والمراقبة';
-  $('#user-chip').textContent = (state.me.full_name || '') + ' · ' + ({ owner: 'صاحب السنتر', secretary: 'سكرتارية', teacher: 'مدرس', viewer: 'عرض فقط' }[state.me.role] || '');
+  $('#user-chip').textContent = (state.me.full_name || '') + ' · ' + ({ owner: 'صاحب السنتر', secretary: 'سكرتارية', teacher: 'مدرس', viewer: 'عرض فقط' }[state.role] || '');
+
+  // مبدّل السنتر: يظهر بس لو الحساب عنده أكتر من سنتر
+  if (state.centres.length > 1) {
+    const sel = document.createElement('select');
+    sel.id = 'centre-switch';
+    sel.className = 'centre-switch';
+    sel.setAttribute('aria-label', 'تبديل السنتر');
+    state.centres.forEach((x) => {
+      const o = document.createElement('option');
+      o.value = x.centre_id; o.textContent = x.name;
+      if (x.centre_id === active.centre_id) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', async () => {
+      sel.disabled = true;
+      const r = await sb.rpc('switch_centre', { p_centre: sel.value });
+      if (r.error) { toast(r.error.message, true); sel.disabled = false; return; }
+      location.reload();
+    });
+    document.querySelector('.topbar-actions').prepend(sel);
+  }
   const ok = await loadAll();
   if (!ok) return;
   renderTabs();

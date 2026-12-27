@@ -317,7 +317,7 @@ ACTIONS['teacher-del'] = async (el) => {
 /* ============================ الإعدادات ============================ */
 function renderSettings() {
   const c = state.centre;
-  const owner = state.me.role === 'owner';
+  const owner = state.role === 'owner';
   $('#view').innerHTML = `
   <div class="page-head"><div><div class="eyebrow">الإعدادات</div><h1>إعدادات السنتر</h1></div></div>
   <div class="card panel">
@@ -332,7 +332,7 @@ function renderSettings() {
   </div>
   <div class="card panel">
     <div class="panel-head"><h2>الحساب</h2></div>
-    <div class="muted">${esc(state.me.full_name || '')} · ${esc(state.me.role === 'owner' ? 'صاحب السنتر' : state.me.role === 'secretary' ? 'سكرتارية' : 'مدرس')}</div>
+    <div class="muted">${esc(state.me.full_name || '')} · ${esc({ owner: 'صاحب السنتر', secretary: 'سكرتارية', teacher: 'مدرس', viewer: 'عرض فقط' }[state.role] || '')}</div>
     <div class="modal-actions"><button class="btn btn-ghost" data-act="logout">خروج</button></div>
   </div>
   <div class="card panel" style="border-color:#B4402F44">

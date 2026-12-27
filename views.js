@@ -74,6 +74,7 @@ function renderGroups() {
           <b style="font-size:13.5px">${esc(g.name)}</b>
           <div class="muted">${esc(g.grade || '')} · ${esc(g.subject || '')} · ${esc(g.teacher_name || 'بدون مدرس')}</div>
           <div class="muted">${esc(g.room_name || 'بدون قاعة')} · ${esc(days || 'بدون أيام')}${g.start_time ? ' · ' + hm(g.start_time) + '–' + hm(g.end_time) : ''}</div>
+          ${g.monthly_price != null ? `<div class="muted"><b style="color:#33501F">${num(g.monthly_price)} ${esc((state.centre && state.centre.currency) || 'ج.م')}</b> في الشهر</div>` : '<div class="muted">مفيش سعر شهري متحدد</div>'}
           ${g.capacity ? bar(g.enrolled, g.capacity) : `<div class="muted" style="margin-top:4px">${num(g.enrolled)} طالب · السعة مش محددة</div>`}
         </div>
         <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
@@ -101,7 +102,7 @@ function groupForm(g) {
       </div>
       <div class="form-grid two">
         <label class="field">المادة<input name="subject" value="${esc(g ? g.subject || '' : '')}" placeholder="أحياء"></label>
-        <label class="field">السعر الشهري<input name="price" type="number" min="0" step="1" value="${g && g.price != null ? g.price : ''}" placeholder="400"></label>
+        <label class="field">سعر شهري (بالشهر)<input name="monthly_price" type="number" min="0" step="1" value="${g && g.monthly_price != null ? g.monthly_price : ''}" placeholder="400"></label>
       </div>
       <div class="form-grid two">
         <label class="field">المدرس<select name="teacher_id"><option value="">بدون</option>${state.teachers.map((t) => `<option value="${t.id}" ${g && g.teacher_id === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
@@ -125,7 +126,7 @@ function groupForm(g) {
       teacher_id: f.teacher_id || null, room_id: f.room_id || null,
       days: $$('#group-form .day-btn.on').map((b) => Number(b.dataset.day)),
       start_time: f.start_time || null, end_time: f.end_time || null,
-      capacity: f.capacity ? Number(f.capacity) : null, price: f.price ? Number(f.price) : null
+      capacity: f.capacity ? Number(f.capacity) : null, monthly_price: f.monthly_price ? Number(f.monthly_price) : null
     };
     const res = isNew ? await sb.from('groups').insert(row) : await sb.from('groups').update(row).eq('id', g.id);
     if (res.error) return toast(res.error.message, true);
